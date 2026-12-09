@@ -108,15 +108,33 @@ LOGFILE="/var/log/jeaux/jeaux.log"
 
 if ! pgrep -x 'jeaux' > /dev/null
 then
+    rfkill unblock 0
     cd /home/cdupre/run_jeaux
     ./jeaux >> "$LOGFILE" 2>&1 &
 fi
 ```
 
-## Crontab Entry
+*(hourly.sh)*
+
+```
+#!/bin/bash
+sleep 5
+pkill jeaux
+hciconfig hci0 reset
+systemctl restart bluetooth
+hciconfig hci0 up
+```
+
+## Crontab Entry (cdupre)
 
 ```
 * * * * * /home/cdupre/run_jeaux/check_and_run_jeaux.sh
+```
+
+## Contrab Entry (root)
+
+```
+0 * * * * /root/src/hourly.sh
 ```
 
 ## Log File
