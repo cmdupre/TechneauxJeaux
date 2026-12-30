@@ -98,7 +98,19 @@ drwxr-x--- 24 cdupre cdupre    4096 Feb  3 15:09 ../
 drwxrwxr-x  2 cdupre cdupre    4096 Feb  3 14:43 machinefiles/
 ```
 
-## Run Script
+## Crontab Entry (cdupre)
+
+```
+* * * * * /home/cdupre/run_jeaux/check_and_run_jeaux.sh
+```
+
+## Contrab Entry (root)
+
+```
+0 * * * * /root/src/hourly.sh
+```
+
+## Run Scripts
 *(check_and_run_jeaux.sh)*
 
 ```
@@ -108,6 +120,7 @@ LOGFILE="/var/log/jeaux/jeaux.log"
 
 if ! pgrep -x 'jeaux' > /dev/null
 then
+    bluetoothctl power on
     rfkill unblock 0
     cd /home/cdupre/run_jeaux
     ./jeaux >> "$LOGFILE" 2>&1 &
@@ -121,20 +134,8 @@ fi
 sleep 5
 pkill jeaux
 hciconfig hci0 reset
-systemctl restart bluetooth
 hciconfig hci0 up
-```
-
-## Crontab Entry (cdupre)
-
-```
-* * * * * /home/cdupre/run_jeaux/check_and_run_jeaux.sh
-```
-
-## Contrab Entry (root)
-
-```
-0 * * * * /root/src/hourly.sh
+systemctl restart bluetooth
 ```
 
 ## Log File
@@ -171,8 +172,8 @@ cdupre@Mini:~/src/TechneauxJeaux$ cat /etc/logrotate.d/jeaux
 cdupre@Mini:~/src/TechneauxJeaux$ mariadb -u root -p
 Enter password: 
 Welcome to the MariaDB monitor.  Commands end with ; or \g.
-Your MariaDB connection id is 272
-Server version: 10.11.8-MariaDB-0ubuntu0.24.04.1 Ubuntu 24.04
+Your MariaDB connection id is 17176
+Server version: 10.11.14-MariaDB-0ubuntu0.24.04.1 Ubuntu 24.04
 
 Copyright (c) 2000, 2018, Oracle, MariaDB Corporation Ab and others.
 
@@ -188,11 +189,19 @@ MariaDB [jeaux]> show tables;
 | Tables_in_jeaux        |
 +------------------------+
 | alerts                 |
+| connection             |
 | maintenanceCounters    |
 | maintenancePercentages |
+| orders                 |
 | productCounters        |
+| sqlth_annotations      |
+| sqlth_drv              |
+| sqlth_partitions       |
+| sqlth_sce              |
+| sqlth_scinfo           |
+| sqlth_te               |
 +------------------------+
-4 rows in set (0.001 sec)
+12 rows in set (0.001 sec)
 
 MariaDB [jeaux]> describe alerts;
 +-----------+--------------+------+-----+---------+----------------+
@@ -203,7 +212,15 @@ MariaDB [jeaux]> describe alerts;
 | type      | varchar(255) | NO   |     | NULL    |                |
 | timestamp | datetime(3)  | NO   |     | NULL    |                |
 +-----------+--------------+------+-----+---------+----------------+
-4 rows in set (0.002 sec)
+4 rows in set (0.001 sec)
+
+MariaDB [jeaux]> describe connection;
++--------+------------+------+-----+---------+-------+
+| Field  | Type       | Null | Key | Default | Extra |
++--------+------------+------+-----+---------+-------+
+| status | tinyint(1) | NO   |     | 0       |       |
++--------+------------+------+-----+---------+-------+
+1 row in set (0.001 sec)
 
 MariaDB [jeaux]> describe maintenanceCounters;
 +-----------+----------------------+------+-----+---------+-------+
@@ -213,7 +230,7 @@ MariaDB [jeaux]> describe maintenanceCounters;
 | count     | smallint(5) unsigned | NO   |     | NULL    |       |
 | timestamp | datetime(3)          | NO   |     | NULL    |       |
 +-----------+----------------------+------+-----+---------+-------+
-4 rows in set (0.002 sec)
+3 rows in set (0.003 sec)
 
 MariaDB [jeaux]> describe maintenancePercentages;
 +------------+---------------------+------+-----+---------+-------+
@@ -223,7 +240,16 @@ MariaDB [jeaux]> describe maintenancePercentages;
 | percentage | tinyint(3) unsigned | NO   |     | NULL    |       |
 | timestamp  | datetime(3)         | NO   |     | NULL    |       |
 +------------+---------------------+------+-----+---------+-------+
-4 rows in set (0.002 sec)
+3 rows in set (0.002 sec)
+
+MariaDB [jeaux]> describe orders;
++----------+---------+------+-----+---------+-------+
+| Field    | Type    | Null | Key | Default | Extra |
++----------+---------+------+-----+---------+-------+
+| strength | int(11) | NO   |     | 0       |       |
+| amount   | int(11) | NO   |     | 0       |       |
++----------+---------+------+-----+---------+-------+
+2 rows in set (0.002 sec)
 
 MariaDB [jeaux]> describe productCounters;
 +-----------+------------------+------+-----+---------+-------+
@@ -234,19 +260,5 @@ MariaDB [jeaux]> describe productCounters;
 | count     | int(10) unsigned | NO   |     | NULL    |       |
 | timestamp | datetime(3)      | NO   |     | NULL    |       |
 +-----------+------------------+------+-----+---------+-------+
-5 rows in set (0.002 sec)
-
-MariaDB [jeaux]> 
-```
-
-## Temporary Table for Placing Default Order (coffee)
-This will be changed later to include options like product name, strength, water amount, etc.
-```
-MariaDB [jeaux]> describe orders;
-+-------+------------+------+-----+---------+-------+
-| Field | Type       | Null | Key | Default | Extra |
-+-------+------------+------+-----+---------+-------+
-| geaux | tinyint(1) | NO   |     | NULL    |       |
-+-------+------------+------+-----+---------+-------+
-1 row in set (0.002 sec)
+4 rows in set (0.002 sec)
 ```
